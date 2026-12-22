@@ -14,7 +14,7 @@ use slint::{
     winit_030::{EventResult, WinitWindowAccessor, winit},
 };
 
-use crate::{MainWindow, media_session::MediaSession};
+use crate::{InputState, MainWindow, media_session::MediaSession};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -449,6 +449,7 @@ fn normalized_key(key: &winit::keyboard::Key) -> Option<String> {
                 NamedKey::ArrowUp => "arrow-up",
                 NamedKey::ArrowDown => "arrow-down",
                 NamedKey::F4 => "f4",
+                NamedKey::F11 => "f11",
                 NamedKey::Delete => "delete",
                 NamedKey::MediaPlayPause => "media-play-pause",
                 NamedKey::MediaPlay => "media-play",
@@ -543,6 +544,8 @@ fn invoke_action(ui: &MainWindow, action: HotkeyAction, last_subtitle_index: &mu
         HotkeyAction::CloseOverlayOrPlayer => {
             if ui.get_player_menu_open() {
                 ui.invoke_close_player_menus();
+            } else if ui.window().is_fullscreen() {
+                ui.invoke_player_toggle_fullscreen();
             } else {
                 ui.invoke_player_close();
             }
@@ -713,12 +716,34 @@ pub fn install_platform_shortcuts(ui: &MainWindow, media_session: Arc<MediaSessi
                 {
                     return EventResult::PreventDefault;
                 }
+                // F11 toggles fullscreen regardless of whether a text input is focused.
+                if event.state == winit::event::ElementState::Pressed
+                    && !event.repeat
+                    && !dispatcher.modifiers.control_key()
+                    && !dispatcher.modifiers.alt_key()
+                    && !dispatcher.modifiers.shift_key()
+                    && !dispatcher.modifiers.super_key()
+                    && matches!(
+                        event.logical_key,
+                        winit::keyboard::Key::Named(winit::keyboard::NamedKey::F11)
+                    )
+                {
+                    invoke_action(
+                        &ui,
+                        HotkeyAction::ToggleFullscreen,
+                        &mut dispatcher.last_subtitle_index,
+                    );
+                    return EventResult::PreventDefault;
+                }
                 // Text fields elsewhere in the shell need their keystrokes, so
-                // an active IME session suppresses dispatch. The player hosts
-                // no text input, so once it is showing an IME session can only
-                // be one a field on another page left behind — honouring it
-                // there would silence every player hotkey.
-                if dispatcher.ime_editing && !ui.get_show_player() {
+                // an active IME session or focused text input suppresses
+                // dispatch. The player hosts no text input, so once it is
+                // showing an IME session or stale focus count can only be one
+                // a field on another page left behind — honouring it there
+                // would silence every player hotkey.
+                if (dispatcher.ime_editing || ui.global::<InputState>().get_focused_inputs() > 0)
+                    && !ui.get_show_player()
+                {
                     return EventResult::Propagate;
                 }
                 let Some(chord) = dispatcher.chord(&event.logical_key) else {

@@ -1,6 +1,10 @@
 import { Theme } from "../theme.slint";
 import { ButtonSurface } from "button.slint";
 
+export global InputState {
+    in-out property <int> focused-inputs: 0;
+}
+
 // Slint equivalent of the official unstyled TextInput wrapper. Visual styles
 // belong to the reusable consumer, just as they do in stremio-web.
 export component StremioTextInput inherits Rectangle {
@@ -20,6 +24,27 @@ export component StremioTextInput inherits Rectangle {
     out property <bool> has-focus: editor.has-focus;
     callback accepted;
     callback edited;
+
+    private property <bool> counted-focus: false;
+    private property <bool> tracked-focus: editor.has-focus;
+
+    function sync-focus() {
+        if (editor.has-focus && !root.counted-focus) {
+            root.counted-focus = true;
+            InputState.focused-inputs += 1;
+        } else if (!editor.has-focus && root.counted-focus) {
+            root.counted-focus = false;
+            InputState.focused-inputs = Math.max(0, InputState.focused-inputs - 1);
+        }
+    }
+
+    init => {
+        root.sync-focus();
+    }
+
+    changed tracked-focus => {
+        root.sync-focus();
+    }
 
     public function focus-input() { editor.focus(); }
 

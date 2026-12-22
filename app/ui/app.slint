@@ -7,7 +7,7 @@ import { ButtonSurface, MenuButton, PillButton, IconAction, IconActionPair } fro
 import { Checkbox } from "components/checkbox.slint";
 import { RadioButton } from "components/radio_button.slint";
 import { NumberInput } from "components/number_input.slint";
-import { StremioTextInput, NativeTextField, SearchBar, SearchField } from "components/text_input.slint";
+import { InputState, StremioTextInput, NativeTextField, SearchBar, SearchField } from "components/text_input.slint";
 import { Slider } from "components/slider.slint";
 import { PopupMenuSurface, ModalDialog, BottomSheet, ContextMenuSurface } from "components/overlays.slint";
 import { OnboardingModal } from "components/onboarding.slint";
@@ -91,7 +91,7 @@ component GuideSectionTitle inherits Text {
     vertical-alignment: center;
 }
 
-export { ColorUtils, ParsedColor, CursorSample, SavedGradient }
+export { InputState, ColorUtils, ParsedColor, CursorSample, SavedGradient }
 export { Theme, IconData, MediaCardItem, StreamLink, EpisodeItem, CastDevice, BoardSection, DiscoverRow, LibraryRow, AddonItem, CalendarRow, CalendarCell, CalendarMediaItem, SearchSuggestion, DownloadItem, HotkeyItem }
 
 // Windows drives the notification area itself and renders this panel instead of
@@ -1170,23 +1170,23 @@ export component MainWindow inherits Window {
     }
 
     app-shortcuts := FocusScope {
-        KeyBinding { keys: @keys("1"); enabled: !root.effective-show-player; activated => { root.tab-changed(0); } }
-        KeyBinding { keys: @keys("2"); enabled: !root.effective-show-player; activated => { root.tab-changed(1); } }
+        KeyBinding { keys: @keys("1"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(0); } }
+        KeyBinding { keys: @keys("2"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(1); } }
         KeyBinding {
             keys: @keys("3");
-            enabled: !root.effective-show-player;
+            enabled: !root.effective-show-player && InputState.focused-inputs == 0;
             activated => {
                 root.library-continue-watching-mode = false;
                 root.tab-changed(2);
             }
         }
-        KeyBinding { keys: @keys("4"); enabled: !root.effective-show-player; activated => { root.tab-changed(5); } }
-        KeyBinding { keys: @keys("5"); enabled: !root.effective-show-player; activated => { root.tab-changed(3); } }
-        KeyBinding { keys: @keys("6"); enabled: !root.effective-show-player; activated => { root.tab-changed(4); } }
-        KeyBinding { keys: @keys("7"); enabled: !root.effective-show-player; activated => { root.tab-changed(7); } }
-        KeyBinding { keys: @keys("0"); enabled: !root.effective-show-player; activated => { root.tab-changed(6); } }
-        KeyBinding { keys: @keys(Backspace); enabled: !root.effective-show-player; activated => { root.navigation-back(); } }
-        KeyBinding { keys: @keys(Control + Backspace); enabled: !root.effective-show-player; activated => { root.navigation-forward(); } }
+        KeyBinding { keys: @keys("4"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(5); } }
+        KeyBinding { keys: @keys("5"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(3); } }
+        KeyBinding { keys: @keys("6"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(4); } }
+        KeyBinding { keys: @keys("7"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(7); } }
+        KeyBinding { keys: @keys("0"); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.tab-changed(6); } }
+        KeyBinding { keys: @keys(Backspace); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.navigation-back(); } }
+        KeyBinding { keys: @keys(Control + Backspace); enabled: !root.effective-show-player && InputState.focused-inputs == 0; activated => { root.navigation-forward(); } }
         KeyBinding {
             keys: @keys(Control + "/");
             enabled: !root.effective-show-player;
